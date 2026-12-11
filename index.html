@@ -478,9 +478,12 @@
             <div><b>© TKR</b> <span style="color:#777;">| GEN CC</span></div>
         </footer>
     </div>
+    <!-- Firebase (base de datos + hosting). Configura firebase-config.js -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js"></script>
     <script>
     (function () {
-        var USERS_KEY = 'tkr_users';
         var SESSION_KEY = 'tkr_session';
 
         // Typing animation for brand text
@@ -493,7 +496,6 @@
             function typeNext() {
                 if (i <= text.length) {
                     var current = text.slice(0, i);
-                    // Color "TKR" red, rest white
                     if (current.length <= 3) {
                         el.innerHTML = '<span class="typed-accent">' + current + '</span>';
                     } else {
@@ -502,91 +504,11 @@
                     i++;
                     setTimeout(typeNext, i === 1 ? 350 : 90);
                 } else if (cursor) {
-                    // keep cursor blinking briefly, then hide
                     setTimeout(function () { cursor.style.display = 'none'; }, 1800);
                 }
             }
             typeNext();
         })();
-
-        function loadUsers() {
-            try {
-                var raw = localStorage.getItem(USERS_KEY);
-                if (raw) {
-                    var parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        // Ensure requested admin account exists and remove old default admin
-                        var changed = false;
-                        var hasOnguito = false;
-                        var filtered = [];
-                        for (var i = 0; i < parsed.length; i++) {
-                            var u = parsed[i];
-                            var uname = (u.username || '').toLowerCase();
-                            if (uname === 'admin') { changed = true; continue; }
-                            if (uname === 'onguito') {
-                                hasOnguito = true;
-                                if (u.role !== 'admin' || u.password !== '1234' || u.username !== 'ONGUITO') {
-                                    u.username = 'ONGUITO';
-                                    u.password = '1234';
-                                    u.role = 'admin';
-                                    changed = true;
-                                }
-                            }
-                            filtered.push(u);
-                        }
-                        if (!hasOnguito) {
-                            filtered.unshift({ username: 'ONGUITO', password: '1234', role: 'admin' });
-                            changed = true;
-                        }
-                        if (changed) localStorage.setItem(USERS_KEY, JSON.stringify(filtered));
-                        return filtered;
-                    }
-                }
-            } catch (e) {}
-            var defaults = [
-                { username: 'ONGUITO', password: '1234', role: 'admin' }
-            ];
-            localStorage.setItem(USERS_KEY, JSON.stringify(defaults));
-            return defaults;
-        }
-
-        function saveUsers(users) {
-            localStorage.setItem(USERS_KEY, JSON.stringify(users));
-        }
-
-        function getSession() {
-            try {
-                var raw = localStorage.getItem(SESSION_KEY);
-                if (!raw) return null;
-                return JSON.parse(raw);
-            } catch (e) { return null; }
-        }
-
-        function setSession(user) {
-            localStorage.setItem(SESSION_KEY, JSON.stringify({ username: user.username, role: user.role }));
-        }
-
-        function clearSession() {
-            localStorage.removeItem(SESSION_KEY);
-        }
-
-        function findUser(username) {
-            var users = loadUsers();
-            var u = username.toLowerCase();
-            for (var i = 0; i < users.length; i++) {
-                if ((users[i].username || '').toLowerCase() === u) return users[i];
-            }
-            return null;
-        }
-
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
 
         // Elements
         var loginScreen = document.getElementById('login-screen');
@@ -603,60 +525,41 @@
         var currentRoleBadge = document.getElementById('current-role-badge');
 
         var generatorLoaded = false;
+        var currentUser = null; // {username, role}
+        var db = null;
 
-        function showLoginError(msg) {
-            loginError.textContent = msg;
-            loginError.className = 'msg msg-error show';
+        function showLoginError(msg) { loginError.textContent = msg; loginError.className = 'msg msg-error show'; }
+        function clearLoginError() { loginError.textContent = ''; loginError.className = 'msg msg-error'; }
+        function showRegisterMsg(msg, type) { registerMsg.textContent = msg; registerMsg.className = 'msg show ' + (type === 'success' ? 'msg-success' : 'msg-error'); }
+        function clearRegisterMsg() { registerMsg.textContent = ''; registerMsg.className = 'msg'; }
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
         }
-        function clearLoginError() {
-            loginError.textContent = '';
-            loginError.className = 'msg msg-error';
+        function configReady() {
+            var c = window.FIREBASE_CONFIG || {};
+            return c.apiKey && c.apiKey !== 'PEGA_TU_API_KEY' && c.projectId && c.projectId !== 'TU-PROYECTO';
         }
-        function showRegisterMsg(msg, type) {
-            registerMsg.textContent = msg;
-            registerMsg.className = 'msg show ' + (type === 'success' ? 'msg-success' : 'msg-error');
-        }
-        function clearRegisterMsg() {
-            registerMsg.textContent = '';
-            registerMsg.className = 'msg';
-        }
-
-        function renderUserList() {
-            var users = loadUsers();
-            userListEl.innerHTML = '';
-            for (var i = 0; i < users.length; i++) {
-                var u = users[i];
-                var li = document.createElement('li');
-                var roleClass = u.role === 'admin' ? 'role-admin' : 'role-user';
-                var roleLabel = u.role === 'admin' ? 'Admin' : 'Usuario';
-                li.innerHTML = '<span>' + escapeHtml(u.username) + '</span>' +
-                    '<span class="role-badge ' + roleClass + '">' + roleLabel + '</span>';
-                userListEl.appendChild(li);
-            }
-        }
+        function saveSession(user) { localStorage.setItem(SESSION_KEY, JSON.stringify({ username: user.username, role: user.role })); }
+        function getSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) { return null; } }
+        function clearSession() { localStorage.removeItem(SESSION_KEY); }
 
         function loadGeneratorScript() {
             if (generatorLoaded) return;
             generatorLoaded = true;
             var s = document.createElement('script');
             s.src = 'gen-backend.js';
-            s.onload = function () {
-                // Vue app mounts to #app automatically via the bundle
-            };
-            s.onerror = function () {
-                console.error('No se pudo cargar gen-backend.js');
-            };
+            s.onerror = function () { console.error('No se pudo cargar gen-backend.js'); };
             document.body.appendChild(s);
         }
 
-        function showApp(session) {
+        function showApp(user) {
+            currentUser = user;
             loginScreen.style.display = 'none';
             appWrapper.className = 'show';
-            currentUserLabel.textContent = session.username;
-            var isAdmin = session.role === 'admin';
+            currentUserLabel.textContent = user.username;
+            var isAdmin = user.role === 'admin';
             currentRoleBadge.textContent = isAdmin ? 'Admin' : 'Usuario';
             currentRoleBadge.className = 'role-badge ' + (isAdmin ? 'role-admin' : 'role-user');
-
             if (isAdmin) {
                 toggleAdminBtn.classList.remove('hidden');
                 renderUserList();
@@ -664,11 +567,11 @@
                 toggleAdminBtn.classList.add('hidden');
                 adminPanel.className = 'admin-panel';
             }
-
             loadGeneratorScript();
         }
 
         function showLogin() {
+            currentUser = null;
             appWrapper.className = '';
             loginScreen.style.display = 'flex';
             adminPanel.className = 'admin-panel';
@@ -677,48 +580,146 @@
             loginForm.reset();
         }
 
-        // Session bootstrap
-        loadUsers(); // ensure default account exists / migrate old defaults
-        var existing = getSession();
-        if (existing && findUser(existing.username)) {
-            // refresh role/name from stored user
-            var fresh = findUser(existing.username);
-            existing.username = fresh.username;
-            existing.role = fresh.role;
-            setSession(existing);
-            showApp(existing);
-        } else {
-            clearSession();
-            showLogin();
+        // ---------- DB layer (Firestore or local fallback) ----------
+        var USERS_KEY = 'tkr_users';
+
+        function loadLocalUsers() {
+            try {
+                var raw = localStorage.getItem(USERS_KEY);
+                if (raw) { var p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; }
+            } catch (e) {}
+            var d = [{ username: 'ONGUITO', password: '1234', role: 'admin' }];
+            localStorage.setItem(USERS_KEY, JSON.stringify(d));
+            return d;
+        }
+        function saveLocalUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+
+        async function dbEnsureDefaultAdmin() {
+            if (db) {
+                var ref = db.collection('users').doc('onguito');
+                var snap = await ref.get();
+                if (!snap.exists) {
+                    await ref.set({ username: 'ONGUITO', usernameLower: 'onguito', password: '1234', role: 'admin', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                } else {
+                    var d = snap.data() || {};
+                    if (d.role !== 'admin' || d.password !== '1234') {
+                        await ref.set({ username: 'ONGUITO', usernameLower: 'onguito', password: '1234', role: 'admin' }, { merge: true });
+                    }
+                }
+                // remove old default admin if present
+                var old = await db.collection('users').doc('admin').get();
+                if (old.exists) { try { await db.collection('users').doc('admin').delete(); } catch(e) {} }
+            } else {
+                var users = loadLocalUsers();
+                var changed = false;
+                var filtered = [];
+                var hasOnguito = false;
+                for (var i=0;i<users.length;i++){
+                    var u = users[i]; var uname=(u.username||'').toLowerCase();
+                    if (uname === 'admin') { changed = true; continue; }
+                    if (uname === 'onguito') { hasOnguito = true; u.username='ONGUITO'; u.password='1234'; u.role='admin'; }
+                    filtered.push(u);
+                }
+                if (!hasOnguito) { filtered.unshift({username:'ONGUITO',password:'1234',role:'admin'}); changed=true; }
+                if (changed) saveLocalUsers(filtered);
+            }
         }
 
-        // Login handler
-        loginForm.addEventListener('submit', function (e) {
+        async function dbFindUser(username) {
+            var uname = username.trim().toLowerCase();
+            if (db) {
+                var snap = await db.collection('users').doc(uname).get();
+                if (snap.exists) { var d = snap.data() || {}; return { username: d.username || username, password: d.password || '', role: d.role || 'user' }; }
+                // fallback query by field
+                var qs = await db.collection('users').where('usernameLower', '==', uname).limit(1).get();
+                if (!qs.empty) { var d2 = qs.docs[0].data() || {}; return { username: d2.username || username, password: d2.password || '', role: d2.role || 'user' }; }
+                return null;
+            } else {
+                var users = loadLocalUsers();
+                for (var i=0;i<users.length;i++){ if ((users[i].username||'').toLowerCase() === uname) return users[i]; }
+                return null;
+            }
+        }
+
+        async function dbCreateUser(username, password, role) {
+            var uname = username.trim().toLowerCase();
+            if (db) {
+                var ref = db.collection('users').doc(uname);
+                var snap = await ref.get();
+                if (snap.exists) throw new Error('exists');
+                await ref.set({
+                    username: username.trim(),
+                    usernameLower: uname,
+                    password: password,
+                    role: role === 'admin' ? 'admin' : 'user',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    createdBy: currentUser ? currentUser.username : null
+                });
+            } else {
+                var users = loadLocalUsers();
+                for (var i=0;i<users.length;i++){ if ((users[i].username||'').toLowerCase() === uname) throw new Error('exists'); }
+                users.push({ username: username.trim(), password: password, role: role === 'admin' ? 'admin' : 'user' });
+                saveLocalUsers(users);
+            }
+        }
+
+        async function dbListUsers() {
+            if (db) {
+                var snap = await db.collection('users').orderBy('usernameLower').get();
+                var out = [];
+                snap.forEach(function(doc){ var d=doc.data()||{}; out.push({username:d.username||doc.id, role:d.role||'user'}); });
+                return out;
+            } else {
+                var users = loadLocalUsers();
+                return users.map(function(u){ return {username:u.username, role:u.role}; });
+            }
+        }
+
+        async function renderUserList() {
+            userListEl.innerHTML = '<li style="color:#aaa;">Cargando...</li>';
+            try {
+                var users = await dbListUsers();
+                userListEl.innerHTML = '';
+                if (!users.length) { userListEl.innerHTML = '<li style="color:#aaa;">No hay usuarios.</li>'; return; }
+                for (var i=0;i<users.length;i++) {
+                    var u = users[i];
+                    var li = document.createElement('li');
+                    var roleClass = u.role === 'admin' ? 'role-admin' : 'role-user';
+                    var roleLabel = u.role === 'admin' ? 'Admin' : 'Usuario';
+                    li.innerHTML = '<span>' + escapeHtml(u.username || '') + '</span>' +
+                        '<span class="role-badge ' + roleClass + '">' + roleLabel + '</span>';
+                    userListEl.appendChild(li);
+                }
+            } catch (e) {
+                userListEl.innerHTML = '<li style="color:#ff8a8a;">Error al cargar usuarios.</li>';
+                console.error(e);
+            }
+        }
+
+        // ---------- Events ----------
+        loginForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             clearLoginError();
             var username = document.getElementById('login-username').value.trim();
             var password = document.getElementById('login-password').value;
-            if (!username || !password) {
-                showLoginError('Completa usuario y contraseña.');
-                return;
+            if (!username || !password) { showLoginError('Completa usuario y contrase?a.'); return; }
+            try {
+                var user = await dbFindUser(username);
+                if (!user || user.password !== password) { showLoginError('Usuario o contrase?a incorrectos.'); return; }
+                var session = { username: user.username, role: user.role };
+                saveSession(session);
+                showApp(session);
+            } catch (err) {
+                console.error(err);
+                showLoginError('Error al iniciar sesi?n. Revisa la conexi?n/configuraci?n.');
             }
-            var user = findUser(username);
-            if (!user || user.password !== password) {
-                showLoginError('Usuario o contraseña incorrectos.');
-                return;
-            }
-            var session = { username: user.username, role: user.role };
-            setSession(session);
-            showApp(session);
         });
 
-        // Logout
         logoutBtn.addEventListener('click', function () {
             clearSession();
             showLogin();
         });
 
-        // Admin toggle
         toggleAdminBtn.addEventListener('click', function () {
             if (adminPanel.classList.contains('show')) {
                 adminPanel.className = 'admin-panel';
@@ -728,42 +729,68 @@
             }
         });
 
-        // Register (admin only)
-        registerForm.addEventListener('submit', function (e) {
+        registerForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             clearRegisterMsg();
-            var session = getSession();
-            if (!session || session.role !== 'admin') {
+            if (!currentUser || currentUser.role !== 'admin') {
                 showRegisterMsg('No tienes permisos para registrar cuentas.', 'error');
                 return;
             }
             var username = document.getElementById('reg-username').value.trim();
             var password = document.getElementById('reg-password').value;
             var role = document.getElementById('reg-role').value;
-
-            if (!username || !password) {
-                showRegisterMsg('Completa usuario y contraseña.', 'error');
-                return;
+            if (!username || !password) { showRegisterMsg('Completa usuario y contrase?a.', 'error'); return; }
+            if (username.length < 3) { showRegisterMsg('El usuario debe tener al menos 3 caracteres.', 'error'); return; }
+            if (password.length < 4) { showRegisterMsg('La contrase?a debe tener al menos 4 caracteres.', 'error'); return; }
+            if (!/^[a-zA-Z0-9._-]+$/.test(username)) { showRegisterMsg('Usuario solo puede tener letras, n?meros, punto, guion y guion bajo.', 'error'); return; }
+            try {
+                await dbCreateUser(username, password, role);
+                registerForm.reset();
+                renderUserList();
+                showRegisterMsg('Cuenta creada correctamente: ' + username, 'success');
+            } catch (err) {
+                if (err && err.message === 'exists') showRegisterMsg('Ese usuario ya existe.', 'error');
+                else { showRegisterMsg('No se pudo crear la cuenta. Revisa la configuraci?n.', 'error'); console.error(err); }
             }
-            if (username.length < 3) {
-                showRegisterMsg('El usuario debe tener al menos 3 caracteres.', 'error');
-                return;
-            }
-            if (password.length < 4) {
-                showRegisterMsg('La contraseña debe tener al menos 4 caracteres.', 'error');
-                return;
-            }
-            if (findUser(username)) {
-                showRegisterMsg('Ese usuario ya existe.', 'error');
-                return;
-            }
-            var users = loadUsers();
-            users.push({ username: username, password: password, role: role === 'admin' ? 'admin' : 'user' });
-            saveUsers(users);
-            registerForm.reset();
-            renderUserList();
-            showRegisterMsg('Cuenta creada correctamente: ' + username, 'success');
         });
+
+        // ---------- Init ----------
+        async function init() {
+            if (configReady()) {
+                try {
+                    firebase.initializeApp(window.FIREBASE_CONFIG);
+                    db = firebase.firestore();
+                } catch (e) {
+                    console.error('Error inicializando Firebase:', e);
+                    db = null;
+                }
+            } else {
+                console.warn('Firebase no configurado. Usando modo local (localStorage).');
+            }
+
+            try { await dbEnsureDefaultAdmin(); } catch (e) { console.warn('No se pudo asegurar admin por defecto:', e); }
+
+            var existing = getSession();
+            if (existing && existing.username) {
+                try {
+                    var fresh = await dbFindUser(existing.username);
+                    if (fresh) {
+                        var session = { username: fresh.username, role: fresh.role };
+                        saveSession(session);
+                        showApp(session);
+                        return;
+                    }
+                } catch (e) { console.warn('No se pudo validar sesi?n:', e); }
+                // if DB unavailable but we have a session, allow it (offline/local)
+                if (!db) { showApp(existing); return; }
+                clearSession();
+                showLogin();
+            } else {
+                showLogin();
+            }
+        }
+
+        init();
     })();
     </script>
 </body>
