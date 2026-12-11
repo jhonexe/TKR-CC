@@ -1,0 +1,770 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>TKR - GEN CC</title>
+    <meta name="description" content="Generador de tarjetas - TKR">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:300,400,700">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="application-name" content="TKR GEN CC">
+    <style>
+        :root {
+            --bg: #0b0b0b;
+            --bg-soft: #141414;
+            --bg-card: #121212;
+            --red: #e00000;
+            --red-dark: #a80000;
+            --red-glow: rgba(224, 0, 0, 0.35);
+            --text: #f2f2f2;
+            --muted: #b8b8b8;
+            --border: #2a2a2a;
+        }
+        html {
+            font-family: 'Lato', sans-serif;
+            -ms-text-size-adjust: 100%;
+            -webkit-text-size-adjust: 100%;
+            font-size: 10px;
+        }
+        *, *:before, *:after { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: radial-gradient(ellipse at top, #1a0000 0%, #0b0b0b 45%, #000 100%);
+            color: var(--text);
+            font-family: 'Lato', Helvetica Neue, Helvetica, Arial, sans-serif;
+            font-size: 15px;
+            line-height: 1.42857143;
+            min-height: 100vh;
+        }
+        a { color: var(--red); text-decoration: none; }
+        a:hover { color: #ff2a2a; text-decoration: underline; }
+        img { vertical-align: middle; border: 0; max-width: 100%; }
+        hr { box-sizing: content-box; height: 0; border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+
+        /* Banner */
+        .banner-wrap {
+            width: 100%;
+            background: #000;
+            border-bottom: 2px solid var(--red);
+            box-shadow: 0 4px 30px rgba(224,0,0,0.25);
+        }
+        .banner-img {
+            display: block;
+            width: 100%;
+            max-height: 320px;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        /* Top bar */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 20px;
+            background: #111;
+            border-bottom: 1px solid #2a0a0a;
+            flex-wrap: wrap;
+        }
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+        .brand-badge {
+            font-weight: 700;
+            color: var(--red);
+            letter-spacing: 1px;
+            font-size: 16px;
+        }
+        .user-chip {
+            color: var(--muted);
+            font-size: 13px;
+        }
+        .user-chip strong { color: #fff; }
+        .topbar-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+        /* Buttons */
+        .btn {
+            display: inline-block;
+            margin-bottom: 0;
+            font-weight: 700;
+            text-align: center;
+            vertical-align: middle;
+            touch-action: manipulation;
+            cursor: pointer;
+            background-image: none;
+            border: 1px solid transparent;
+            white-space: nowrap;
+            padding: 10px 18px;
+            font-size: 14px;
+            line-height: 1.42857143;
+            border-radius: 6px;
+            user-select: none;
+            transition: all .2s ease;
+            font-family: inherit;
+        }
+        .btn:focus { outline: 2px solid var(--red); outline-offset: 2px; }
+        .btn-primary {
+            color: #fff;
+            background-color: var(--red);
+            border-color: var(--red);
+            box-shadow: 0 0 0 rgba(224,0,0,0);
+        }
+        .btn-primary:hover, .btn-primary:focus {
+            color: #fff;
+            background-color: #ff1a1a;
+            border-color: #ff1a1a;
+            box-shadow: 0 0 18px var(--red-glow);
+        }
+        .btn-primary:active { background-color: var(--red-dark); }
+        .btn-ghost {
+            color: #fff;
+            background: transparent;
+            border: 1px solid #444;
+        }
+        .btn-ghost:hover { border-color: var(--red); color: var(--red); background: rgba(224,0,0,0.06); }
+        .btn-sm { padding: 7px 14px; font-size: 13px; }
+        .btn-block { display: block; width: 100%; }
+
+        /* Layout */
+        .container { margin-right: auto; margin-left: auto; padding-left: 15px; padding-right: 15px; }
+        @media (min-width:768px){.container{width:750px}}
+        @media (min-width:992px){.container{width:970px}}
+        @media (min-width:1200px){.container{width:1170px}}
+        .container:before,.container:after,.row:before,.row:after { content:" "; display:table; }
+        .container:after,.row:after { clear:both; }
+        .row { margin-left:-15px; margin-right:-15px; }
+        .col-md-6 { position:relative; min-height:1px; padding-left:15px; padding-right:15px; }
+        @media (min-width:992px){ .col-md-6{ float:left; width:50%; } }
+
+        /* Forms */
+        .form-group { margin-bottom: 16px; }
+        label, .form-group label {
+            display: inline-block;
+            max-width: 100%;
+            margin-bottom: 6px;
+            font-weight: 700;
+            color: #f0f0f0;
+            font-size: 14px;
+        }
+        .form-control, input[type="text"], input[type="password"], select, textarea {
+            display: block;
+            width: 100%;
+            padding: 10px 14px;
+            font-size: 15px;
+            line-height: 1.42857143;
+            color: #fff;
+            background-color: #1a1a1a;
+            background-image: none;
+            border: 1px solid #3a3a3a;
+            border-radius: 6px;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.4);
+            transition: border-color .2s ease, box-shadow .2s ease;
+            font-family: inherit;
+        }
+        .form-control:focus, input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus {
+            border-color: var(--red);
+            outline: 0;
+            box-shadow: 0 0 0 3px rgba(224,0,0,0.15);
+        }
+        select option { background: #1a1a1a; color: #fff; }
+        textarea { resize: vertical; min-height: 120px; }
+        .input-group { position: relative; display: table; border-collapse: separate; width: 100%; }
+        .input-group .form-control { position: relative; z-index: 2; float: left; width: 100%; margin-bottom: 0; display: table-cell; }
+        .input-group-addon {
+            padding: 10px 14px;
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1;
+            color: #fff;
+            text-align: center;
+            background-color: #2a0000;
+            border: 1px solid #5a0000;
+            border-radius: 6px;
+            width: 1%;
+            white-space: nowrap;
+            vertical-align: middle;
+            display: table-cell;
+        }
+        .input-group-addon:first-child { border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+        .input-group .form-control:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+        .input-group-field { display: table-cell; vertical-align: middle; }
+        .input-group-field .form-control { border-radius: 0 !important; border-left-width: 0; border-right-width: 0; }
+        .input-group-field:first-child .form-control { border-left-width: 1px; border-top-left-radius: 6px !important; border-bottom-left-radius: 6px !important; }
+        .input-group-field:last-child .form-control { border-right-width: 1px; border-top-right-radius: 6px !important; border-bottom-right-radius: 6px !important; }
+
+        .checkbox { position: relative; display: block; margin-top: 10px; margin-bottom: 10px; }
+        .checkbox label { min-height: 21px; padding-left: 22px; margin-bottom: 0; font-weight: 400; cursor: pointer; }
+        .checkbox input[type=checkbox] { position: absolute; margin-left: -22px; margin-top: 4px; accent-color: var(--red); }
+
+        /* Cards/panels */
+        .panel {
+            background: linear-gradient(180deg, #161616 0%, #101010 100%);
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+        }
+        .panel-title {
+            margin: 0 0 18px 0;
+            font-size: 20px;
+            color: #fff;
+            border-bottom: 1px solid #2d0a0a;
+            padding-bottom: 12px;
+        }
+        .panel-title span { color: var(--red); }
+
+        /* Login */
+        .auth-wrap {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 16px;
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 440px;
+            background: linear-gradient(180deg, #171717 0%, #0f0f0f 100%);
+            border: 1px solid #2e2e2e;
+            border-top: 3px solid var(--red);
+            border-radius: 14px;
+            padding: 32px 28px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(224,0,0,0.08);
+        }
+        .auth-logo { text-align: center; margin-bottom: 20px; }
+        .auth-logo img { max-width: 100%; max-height: 140px; border-radius: 8px; border: 1px solid #2a2a2a; }
+        .auth-title {
+            text-align: center;
+            margin: 0 0 6px 0;
+            font-size: 26px;
+            font-weight: 700;
+            color: #fff;
+            min-height: 36px;
+        }
+        .auth-title .typed-text { color: #fff; }
+        .auth-title .typed-accent { color: var(--red); }
+        .type-cursor {
+            display: inline-block;
+            color: var(--red);
+            font-weight: 700;
+            margin-left: 2px;
+            animation: blinkCursor .8s steps(1) infinite;
+        }
+        @keyframes blinkCursor {
+            0%, 50% { opacity: 1; }
+            50.01%, 100% { opacity: 0; }
+        }
+        .auth-sub {
+            text-align: center;
+            color: var(--muted);
+            margin: 0 0 24px 0;
+            font-size: 14px;
+        }
+        .msg {
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 14px;
+            display: none;
+        }
+        .msg.show { display: block; }
+        .msg-error { background: rgba(224,0,0,0.12); border: 1px solid #6a1010; color: #ff8a8a; }
+        .msg-success { background: rgba(0,160,70,0.12); border: 1px solid #1f6a3a; color: #8affb8; }
+
+        /* Admin panel */
+        .admin-panel {
+            display: none;
+            margin: 24px auto 0 auto;
+        }
+        .admin-panel.show { display: block; }
+        .admin-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 768px) { .admin-grid { grid-template-columns: 1fr; } }
+        .admin-note { color: var(--muted); font-size: 13px; margin-top: 4px; }
+        .user-list { list-style: none; padding: 0; margin: 0; }
+        .user-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #232323;
+            font-size: 14px;
+            gap: 10px;
+        }
+        .user-list li:last-child { border-bottom: none; }
+        .role-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+        .role-admin { background: rgba(224,0,0,0.18); color: #ff6b6b; border: 1px solid #5a1515; }
+        .role-user { background: rgba(255,255,255,0.06); color: #ddd; border: 1px solid #3a3a3a; }
+
+        /* Main app area */
+        #app-wrapper { display: none; }
+        #app-wrapper.show { display: block; }
+        .main-content { padding: 28px 0 40px 0; }
+        .section-heading {
+            text-align: center;
+            margin: 0 0 26px 0;
+        }
+        .section-heading h2 {
+            margin: 0;
+            font-size: 28px;
+            color: #fff;
+            font-weight: 700;
+        }
+        .section-heading h2 span { color: var(--red); }
+        .section-heading p { color: var(--muted); margin: 8px 0 0 0; font-size: 14px; }
+
+        /* Footer */
+        .footer {
+            padding: 24px 16px 34px;
+            text-align: center;
+            color: #aaa;
+            border-top: 1px solid #1f1f1f;
+            background: #080808;
+        }
+        .footer b { color: #fff; }
+        .footer-links { display: flex; justify-content: center; gap: 28px; margin-top: 12px; flex-wrap: wrap; }
+        .footer-links a { color: #d0d0d0; font-size: 13px; }
+        .footer-links a:hover { color: var(--red); text-decoration: none; }
+        .footer-links .link-label { display: block; font-size: 11px; color: #777; margin-top: 2px; }
+
+        /* Vue app overrides */
+        #app .form-group .form-control { border-color: #3a3a3a; font-weight: 700; }
+        #app .form-group .form-control:focus, #app .form-group .form-control:hover { border-color: var(--red); }
+        #app .form-group .btn { font-weight: 700; }
+        #app label { color: #f0f0f0; }
+        #app textarea.form-control { background: #111; color: #fff; border-color: #3a3a3a; }
+        #app .btn-primary { background-color: var(--red); border-color: var(--red); color: #fff; }
+        #app .btn-primary:hover { background-color: #ff1a1a; border-color: #ff1a1a; color: #fff; }
+        #app .btn-primary:focus { background-color: #c90000; border-color: #c90000; color: #fff; }
+        #app h1, #app h2, #app h3, #app h4 { color: #fff; }
+        #app p, #app span { color: inherit; }
+
+        .hidden { display: none !important; }
+        @media (max-width: 600px) {
+            .auth-card { padding: 26px 18px; }
+            .topbar { padding: 12px 14px; }
+            .banner-img { max-height: 180px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGIN (only this is visible when logged out) -->
+    <div id="login-screen" class="auth-wrap">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <img src="banner-tkr.gif" alt="TKR Banner">
+            </div>
+            <h1 class="auth-title"><span id="typed-brand" class="typed-text"></span><span class="type-cursor" aria-hidden="true">|</span></h1>
+            <p class="auth-sub">Inicia sesión para continuar</p>
+
+            <div id="login-error" class="msg msg-error"></div>
+
+            <form id="login-form" autocomplete="off">
+                <div class="form-group">
+                    <label for="login-username">Usuario</label>
+                    <input type="text" id="login-username" class="form-control" placeholder="Tu usuario" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Contraseña</label>
+                    <input type="password" id="login-password" class="form-control" placeholder="Tu contraseña" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- APP (visible after login) -->
+    <div id="app-wrapper">
+        <div class="banner-wrap">
+            <img src="banner-tkr.gif" alt="TKR Banner" class="banner-img">
+        </div>
+
+        <div class="topbar">
+            <div class="topbar-left">
+                <span class="brand-badge">TKR</span>
+                <span class="user-chip">Sesión: <strong id="current-user-label"></strong> <span id="current-role-badge" class="role-badge"></span></span>
+            </div>
+            <div class="topbar-actions">
+                <button id="toggle-admin-btn" class="btn btn-ghost btn-sm hidden" type="button">Panel Admin</button>
+                <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Cerrar sesión</button>
+            </div>
+        </div>
+
+        <!-- ADMIN PANEL (only admins, only when toggled) -->
+        <div id="admin-panel" class="admin-panel">
+            <div class="container">
+                <div class="panel" style="margin-top:24px;">
+                    <h2 class="panel-title"><span>Panel</span> de Administración</h2>
+                    <div class="admin-grid">
+                        <div>
+                            <h3 style="margin-top:0; font-size:17px; color:#fff;">Registrar nueva cuenta</h3>
+                            <p class="admin-note">Solo los administradores pueden crear cuentas. El registro no es público.</p>
+                            <div id="register-msg" class="msg"></div>
+                            <form id="register-form" autocomplete="off">
+                                <div class="form-group">
+                                    <label for="reg-username">Usuario nuevo</label>
+                                    <input type="text" id="reg-username" class="form-control" placeholder="Nombre de usuario" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg-password">Contraseña</label>
+                                    <input type="password" id="reg-password" class="form-control" placeholder="Contraseña" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="reg-role">Rol</label>
+                                    <select id="reg-role" class="form-control">
+                                        <option value="user">Usuario</option>
+                                        <option value="admin">Administrador</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Crear cuenta</button>
+                            </form>
+                        </div>
+                        <div>
+                            <h3 style="margin-top:0; font-size:17px; color:#fff;">Cuentas registradas</h3>
+                            <p class="admin-note">Lista de usuarios con acceso a la plataforma.</p>
+                            <ul id="user-list" class="user-list"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GENERATOR APP -->
+        <div class="main-content">
+            <div class="container">
+                <div class="section-heading">
+                    <h2><span>CC</span> Generator</h2>
+                    <p>TKR COMMUNITY</p>
+                </div>
+                <div id="app">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="panel">
+                                <form-generator></form-generator>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="panel">
+                                <generated-credit-cards></generated-credit-cards>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="IL_IN_ARTICLE">
+                    <input type="hidden" name="IL_IN_TAG" value="2">
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <div><b>© TKR</b> <span style="color:#777;">| GEN CC</span></div>
+        </footer>
+    </div>
+    <script>
+    (function () {
+        var USERS_KEY = 'tkr_users';
+        var SESSION_KEY = 'tkr_session';
+
+        // Typing animation for brand text
+        (function () {
+            var el = document.getElementById('typed-brand');
+            if (!el) return;
+            var cursor = document.querySelector('.type-cursor');
+            var text = 'TKR GEN CC';
+            var i = 0;
+            function typeNext() {
+                if (i <= text.length) {
+                    var current = text.slice(0, i);
+                    // Color "TKR" red, rest white
+                    if (current.length <= 3) {
+                        el.innerHTML = '<span class="typed-accent">' + current + '</span>';
+                    } else {
+                        el.innerHTML = '<span class="typed-accent">TKR</span>' + current.slice(3);
+                    }
+                    i++;
+                    setTimeout(typeNext, i === 1 ? 350 : 90);
+                } else if (cursor) {
+                    // keep cursor blinking briefly, then hide
+                    setTimeout(function () { cursor.style.display = 'none'; }, 1800);
+                }
+            }
+            typeNext();
+        })();
+
+        function loadUsers() {
+            try {
+                var raw = localStorage.getItem(USERS_KEY);
+                if (raw) {
+                    var parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        // Ensure requested admin account exists and remove old default admin
+                        var changed = false;
+                        var hasOnguito = false;
+                        var filtered = [];
+                        for (var i = 0; i < parsed.length; i++) {
+                            var u = parsed[i];
+                            var uname = (u.username || '').toLowerCase();
+                            if (uname === 'admin') { changed = true; continue; }
+                            if (uname === 'onguito') {
+                                hasOnguito = true;
+                                if (u.role !== 'admin' || u.password !== '1234' || u.username !== 'ONGUITO') {
+                                    u.username = 'ONGUITO';
+                                    u.password = '1234';
+                                    u.role = 'admin';
+                                    changed = true;
+                                }
+                            }
+                            filtered.push(u);
+                        }
+                        if (!hasOnguito) {
+                            filtered.unshift({ username: 'ONGUITO', password: '1234', role: 'admin' });
+                            changed = true;
+                        }
+                        if (changed) localStorage.setItem(USERS_KEY, JSON.stringify(filtered));
+                        return filtered;
+                    }
+                }
+            } catch (e) {}
+            var defaults = [
+                { username: 'ONGUITO', password: '1234', role: 'admin' }
+            ];
+            localStorage.setItem(USERS_KEY, JSON.stringify(defaults));
+            return defaults;
+        }
+
+        function saveUsers(users) {
+            localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        }
+
+        function getSession() {
+            try {
+                var raw = localStorage.getItem(SESSION_KEY);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch (e) { return null; }
+        }
+
+        function setSession(user) {
+            localStorage.setItem(SESSION_KEY, JSON.stringify({ username: user.username, role: user.role }));
+        }
+
+        function clearSession() {
+            localStorage.removeItem(SESSION_KEY);
+        }
+
+        function findUser(username) {
+            var users = loadUsers();
+            var u = username.toLowerCase();
+            for (var i = 0; i < users.length; i++) {
+                if ((users[i].username || '').toLowerCase() === u) return users[i];
+            }
+            return null;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Elements
+        var loginScreen = document.getElementById('login-screen');
+        var appWrapper = document.getElementById('app-wrapper');
+        var loginForm = document.getElementById('login-form');
+        var loginError = document.getElementById('login-error');
+        var logoutBtn = document.getElementById('logout-btn');
+        var toggleAdminBtn = document.getElementById('toggle-admin-btn');
+        var adminPanel = document.getElementById('admin-panel');
+        var registerForm = document.getElementById('register-form');
+        var registerMsg = document.getElementById('register-msg');
+        var userListEl = document.getElementById('user-list');
+        var currentUserLabel = document.getElementById('current-user-label');
+        var currentRoleBadge = document.getElementById('current-role-badge');
+
+        var generatorLoaded = false;
+
+        function showLoginError(msg) {
+            loginError.textContent = msg;
+            loginError.className = 'msg msg-error show';
+        }
+        function clearLoginError() {
+            loginError.textContent = '';
+            loginError.className = 'msg msg-error';
+        }
+        function showRegisterMsg(msg, type) {
+            registerMsg.textContent = msg;
+            registerMsg.className = 'msg show ' + (type === 'success' ? 'msg-success' : 'msg-error');
+        }
+        function clearRegisterMsg() {
+            registerMsg.textContent = '';
+            registerMsg.className = 'msg';
+        }
+
+        function renderUserList() {
+            var users = loadUsers();
+            userListEl.innerHTML = '';
+            for (var i = 0; i < users.length; i++) {
+                var u = users[i];
+                var li = document.createElement('li');
+                var roleClass = u.role === 'admin' ? 'role-admin' : 'role-user';
+                var roleLabel = u.role === 'admin' ? 'Admin' : 'Usuario';
+                li.innerHTML = '<span>' + escapeHtml(u.username) + '</span>' +
+                    '<span class="role-badge ' + roleClass + '">' + roleLabel + '</span>';
+                userListEl.appendChild(li);
+            }
+        }
+
+        function loadGeneratorScript() {
+            if (generatorLoaded) return;
+            generatorLoaded = true;
+            var s = document.createElement('script');
+            s.src = 'gen-backend.js';
+            s.onload = function () {
+                // Vue app mounts to #app automatically via the bundle
+            };
+            s.onerror = function () {
+                console.error('No se pudo cargar gen-backend.js');
+            };
+            document.body.appendChild(s);
+        }
+
+        function showApp(session) {
+            loginScreen.style.display = 'none';
+            appWrapper.className = 'show';
+            currentUserLabel.textContent = session.username;
+            var isAdmin = session.role === 'admin';
+            currentRoleBadge.textContent = isAdmin ? 'Admin' : 'Usuario';
+            currentRoleBadge.className = 'role-badge ' + (isAdmin ? 'role-admin' : 'role-user');
+
+            if (isAdmin) {
+                toggleAdminBtn.classList.remove('hidden');
+                renderUserList();
+            } else {
+                toggleAdminBtn.classList.add('hidden');
+                adminPanel.className = 'admin-panel';
+            }
+
+            loadGeneratorScript();
+        }
+
+        function showLogin() {
+            appWrapper.className = '';
+            loginScreen.style.display = 'flex';
+            adminPanel.className = 'admin-panel';
+            clearLoginError();
+            clearRegisterMsg();
+            loginForm.reset();
+        }
+
+        // Session bootstrap
+        loadUsers(); // ensure default account exists / migrate old defaults
+        var existing = getSession();
+        if (existing && findUser(existing.username)) {
+            // refresh role/name from stored user
+            var fresh = findUser(existing.username);
+            existing.username = fresh.username;
+            existing.role = fresh.role;
+            setSession(existing);
+            showApp(existing);
+        } else {
+            clearSession();
+            showLogin();
+        }
+
+        // Login handler
+        loginForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            clearLoginError();
+            var username = document.getElementById('login-username').value.trim();
+            var password = document.getElementById('login-password').value;
+            if (!username || !password) {
+                showLoginError('Completa usuario y contraseña.');
+                return;
+            }
+            var user = findUser(username);
+            if (!user || user.password !== password) {
+                showLoginError('Usuario o contraseña incorrectos.');
+                return;
+            }
+            var session = { username: user.username, role: user.role };
+            setSession(session);
+            showApp(session);
+        });
+
+        // Logout
+        logoutBtn.addEventListener('click', function () {
+            clearSession();
+            showLogin();
+        });
+
+        // Admin toggle
+        toggleAdminBtn.addEventListener('click', function () {
+            if (adminPanel.classList.contains('show')) {
+                adminPanel.className = 'admin-panel';
+            } else {
+                adminPanel.className = 'admin-panel show';
+                renderUserList();
+            }
+        });
+
+        // Register (admin only)
+        registerForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            clearRegisterMsg();
+            var session = getSession();
+            if (!session || session.role !== 'admin') {
+                showRegisterMsg('No tienes permisos para registrar cuentas.', 'error');
+                return;
+            }
+            var username = document.getElementById('reg-username').value.trim();
+            var password = document.getElementById('reg-password').value;
+            var role = document.getElementById('reg-role').value;
+
+            if (!username || !password) {
+                showRegisterMsg('Completa usuario y contraseña.', 'error');
+                return;
+            }
+            if (username.length < 3) {
+                showRegisterMsg('El usuario debe tener al menos 3 caracteres.', 'error');
+                return;
+            }
+            if (password.length < 4) {
+                showRegisterMsg('La contraseña debe tener al menos 4 caracteres.', 'error');
+                return;
+            }
+            if (findUser(username)) {
+                showRegisterMsg('Ese usuario ya existe.', 'error');
+                return;
+            }
+            var users = loadUsers();
+            users.push({ username: username, password: password, role: role === 'admin' ? 'admin' : 'user' });
+            saveUsers(users);
+            registerForm.reset();
+            renderUserList();
+            showRegisterMsg('Cuenta creada correctamente: ' + username, 'success');
+        });
+    })();
+    </script>
+</body>
+</html>
